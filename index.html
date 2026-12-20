@@ -4,10 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle Mensal de Contas a Pagar</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FluxoBox" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root {
+    :root,
+    :root[data-tema="dark"] {
       --bg: #0f172a;
       --card: #1e293b;
       --card-2: #0b1220;
@@ -19,6 +27,26 @@
       --danger: #ef4444;
       --warn: #f59e0b;
       --blue: #3b82f6;
+      --backdrop: rgba(2, 6, 23, 0.72);
+      --encerramento-bg: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+      --check-mark: #06281e;
+    }
+
+    :root[data-tema="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --blue: #2563eb;
+      --backdrop: rgba(15, 23, 42, 0.45);
+      --encerramento-bg: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      --check-mark: #ffffff;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -45,6 +73,37 @@
 
     header h1 { font-size: 1.35rem; font-weight: 700; }
     header p { color: var(--muted); font-size: 0.88rem; }
+
+    .header-acoes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tema-switcher {
+      display: inline-flex;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .tema-btn {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .tema-btn.ativo {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
 
     .badge-mes {
       background: rgba(16, 185, 129, 0.15);
@@ -240,7 +299,7 @@
     .btn-warn { background: var(--warn); color: #0f172a; }
     .btn-warn:hover { filter: brightness(1.05); }
 
-    .btn-cancel { background: #334155; color: var(--text); }
+    .btn-cancel { background: #334155; color: #f8fafc; }
     .btn-cancel:hover { background: #475569; }
 
     .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 0.8rem; }
@@ -256,7 +315,7 @@
     }
 
     .encerramento-box {
-      background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+      background: var(--encerramento-bg);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 20px;
@@ -290,7 +349,7 @@
       font-weight: 800;
       font-size: 1rem;
       margin-bottom: 10px;
-      color: #e2e8f0;
+      color: var(--text);
     }
 
     .tabela-scroll {
@@ -332,7 +391,7 @@
     }
 
     td.num { width: 55px; font-weight: 700; color: var(--muted); }
-    td.venc { white-space: nowrap; color: #cbd5e1; font-weight: 600; }
+    td.venc { white-space: nowrap; color: var(--muted); font-weight: 600; }
     td.val { font-weight: 700; white-space: nowrap; }
 
     .check-pago {
@@ -363,7 +422,7 @@
 
     .check-pago:checked::after {
       content: "✓";
-      color: #06281e;
+      color: var(--check-mark);
       font-size: 12px;
       font-weight: 900;
       line-height: 1;
@@ -451,7 +510,7 @@
     .filtro-btn.ativo {
       background: rgba(59, 130, 246, 0.2);
       border-color: var(--blue);
-      color: #fff;
+      color: var(--text);
     }
 
     .historico-item {
@@ -488,7 +547,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
+      background: var(--backdrop);
       backdrop-filter: blur(3px);
       display: none;
       align-items: center;
@@ -634,7 +693,14 @@
         <h1>Controle Mensal de Contas a Pagar</h1>
         <p>Sincronizado na nuvem em qualquer dispositivo</p>
       </div>
-      <div id="badgeMes" class="badge-mes">NOVEMBRO/2026</div>
+      <div class="header-acoes">
+        <div class="tema-switcher" role="group" aria-label="Tema do aplicativo">
+          <button type="button" class="tema-btn" data-tema="system" onclick="definirPreferenciaTema('system')">Sistema</button>
+          <button type="button" class="tema-btn" data-tema="light" onclick="definirPreferenciaTema('light')">Claro</button>
+          <button type="button" class="tema-btn" data-tema="dark" onclick="definirPreferenciaTema('dark')">Escuro</button>
+        </div>
+        <div id="badgeMes" class="badge-mes">NOVEMBRO/2026</div>
+      </div>
     </header>
 
     <!-- 1. CONTAS A PAGAR -->
@@ -885,6 +951,7 @@
     const REGISTRO_ID = "principal";
     const BUCKET_EXCEL = "planilhas";
     const STORAGE_KEY = "silas_contas_a_pagar_v1";
+    const TEMA_STORAGE_KEY = "fluxobox_tema_pref_v1";
 
     const CATEGORIAS_PADRAO = ["Frete", "Vendas", "Casa"];
     const CATEGORIAS_ENTRADA = ["Frete", "Vendas"];
@@ -900,6 +967,44 @@
     let proximoMesPendente = "";
     let salvandoNaNuvem = false;
     let salvarPendente = false;
+
+    const mediaTemaSistema = window.matchMedia("(prefers-color-scheme: light)");
+
+    function obterPreferenciaTema() {
+      const salvo = localStorage.getItem(TEMA_STORAGE_KEY);
+      if (salvo === "light" || salvo === "dark" || salvo === "system") {
+        return salvo;
+      }
+      return "system";
+    }
+
+    function resolverTemaEfetivo(pref) {
+      if (pref === "light" || pref === "dark") return pref;
+      return mediaTemaSistema.matches ? "light" : "dark";
+    }
+
+    function atualizarBotoesTema(pref) {
+      document.querySelectorAll(".tema-btn").forEach((btn) => {
+        btn.classList.toggle("ativo", btn.dataset.tema === pref);
+      });
+    }
+
+    function aplicarTema() {
+      const pref = obterPreferenciaTema();
+      const efetivo = resolverTemaEfetivo(pref);
+      document.documentElement.setAttribute("data-tema", efetivo);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute("content", efetivo === "light" ? "#f1f5f9" : "#0f172a");
+      }
+      atualizarBotoesTema(pref);
+    }
+
+    function definirPreferenciaTema(pref) {
+      if (pref !== "light" && pref !== "dark" && pref !== "system") return;
+      localStorage.setItem(TEMA_STORAGE_KEY, pref);
+      aplicarTema();
+    }
 
     const supabaseClient =
       typeof window.supabase !== "undefined"
@@ -2560,9 +2665,29 @@
       XLSX.writeFile(wb, nomeArquivo);
     }
 
+    aplicarTema();
+    if (mediaTemaSistema.addEventListener) {
+      mediaTemaSistema.addEventListener("change", () => {
+        if (obterPreferenciaTema() === "system") aplicarTema();
+      });
+    } else if (mediaTemaSistema.addListener) {
+      mediaTemaSistema.addListener(() => {
+        if (obterPreferenciaTema() === "system") aplicarTema();
+      });
+    }
+
     renderizar();
     sincronizarComSupabase(false);
     iniciarSincronizacaoTempoReal();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.log("Erro ao registrar Service Worker:", err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
